@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OI Developer Dashboard</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f5f7; color: #1a1a1a; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  .header { background: #1b2a4a; color: white; padding: 10px 20px; display: flex; align-items: center; gap: 10px; }
+  .header h1 { font-size: 14px; font-weight: 600; }
+  .badge { background: #e84e1b; color: white; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
+  .hdr-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .hdr-date { font-size: 11px; opacity: 0.6; }
+  .sync-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; transition: background 0.15s; }
+  .sync-btn:hover { background: rgba(255,255,255,0.2); }
+
+  /* ── SYNC PANEL ── */
+  .sync-panel { display: none; background: #253d6e; color: white; padding: 12px 20px; gap: 8px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .sync-panel.open { display: flex; }
+  .sync-panel p { font-size: 12px; opacity: 0.8; margin-right: 8px; }
+  .sync-action { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: white; padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; transition: background 0.15s; }
+  .sync-action:hover { background: rgba(255,255,255,0.25); }
+  #import-input { display: none; }
+
+  /* ── TABS ── */
+  .tabs { background: white; border-bottom: 1px solid #e0e0e0; display: flex; padding: 0 20px; gap: 4px; position: sticky; top: 0; z-index: 10; }
+  .tab { padding: 10px 16px; cursor: pointer; border-bottom: 2px solid transparent; font-size: 13px; font-weight: 500; color: #666; transition: all 0.15s; user-select: none; white-space: nowrap; }
+  .tab:hover { color: #1b2a4a; }
+  .tab.active { color: #1b2a4a; border-bottom-color: #e84e1b; }
+
+  .content { padding: 20px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── SHARED ── */
+  .btn { padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: #1b2a4a; color: white; }
+  .btn-primary:hover { background: #253d6e; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  input[type="text"], select, textarea { padding: 7px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; color: #333; }
+  input[type="text"]:focus, select:focus, textarea:focus { outline: none; border-color: #1b2a4a; }
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; gap: 8px; }
+
+  /* ── NEWS ── */
+  .news-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .news-item { background: white; border-radius: 8px; padding: 16px; margin-bottom: 10px; border-left: 3px solid #1b2a4a; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+  .news-item.hot { border-left-color: #e84e1b; }
+  .news-date { font-size: 11px; color: #aaa; margin-bottom: 4px; }
+  .news-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .news-body { font-size: 13px; color: #555; line-height: 1.5; }
+  .news-link { display: inline-block; margin-top: 8px; font-size: 12px; color: #1b2a4a; text-decoration: none; font-weight: 500; }
+  .news-link:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 10px; font-weight: 700; margin-left: 8px; vertical-align: middle; }
+  .tag-hot { background: #fff0ec; color: #e84e1b; }
+  .tag-rel { background: #e8f4fd; color: #1b6ca8; }
+  .tag-co  { background: #f0f0f0; color: #777; }
+  .news-footer { background: #fafafa; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #aaa; margin-top: 4px; }
+
+  /* ── KANBAN ── */
+  .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .column { background: #eaecf0; border-radius: 8px; padding: 12px; min-height: 280px; }
+  .col-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .col-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #555; }
+  .col-count { background: #d0d3d9; color: #555; font-size: 11px; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+  .card { background: white; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); cursor: grab; position: relative; border-left: 3px solid transparent; }
+  .card.p-high { border-left-color: #e84e1b; }
+  .card.p-mid  { border-left-color: #f59e0b; }
+  .card.p-low  { border-left-color: #10b981; }
+  .card-title { font-size: 13px; font-weight: 500; padding-right: 18px; line-height: 1.4; }
+  .card-meta  { font-size: 11px; color: #bbb; margin-top: 4px; }
+  .card-del { position: absolute; top: 8px; right: 6px; background: none; border: none; cursor: pointer; color: #ccc; font-size: 15px; line-height: 1; }
+  .card-del:hover { color: #e84e1b; }
+  .add-btn { width: 100%; padding: 7px; background: none; border: 1px dashed #ccc; border-radius: 6px; cursor: pointer; font-size: 12px; color: #aaa; transition: all 0.15s; margin-top: 4px; }
+  .add-btn:hover { border-color: #1b2a4a; color: #1b2a4a; background: #f8f9ff; }
+  .empty-col { text-align: center; color: #ccc; font-size: 12px; padding: 16px 0; }
+  .column.drag-over { background: #dce5f5; }
+  .card.dragging { opacity: 0.4; }
+  .add-form { background: white; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); display: none; }
+  .form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 3px; }
+  .form-group label { font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; }
+
+  /* ── NOTES ── */
+  .notes-layout { display: grid; grid-template-columns: 230px 1fr; gap: 14px; height: calc(100vh - 170px); }
+  .notes-sidebar { background: white; border-radius: 8px; padding: 10px; overflow-y: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+  .sidebar-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .sidebar-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #555; }
+  .note-item { padding: 9px 10px; border-radius: 6px; cursor: pointer; margin-bottom: 3px; border: 1px solid transparent; }
+  .note-item:hover { background: #f5f5f5; }
+  .note-item.active { background: #eef1f8; border-color: #c5cfe8; }
+  .note-item-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-item-prev { font-size: 11px; color: #bbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .note-editor { background: white; border-radius: 8px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); display: flex; flex-direction: column; overflow: hidden; }
+  .note-title-inp { font-size: 17px; font-weight: 600; border: none; border-bottom: 1px solid #eee; border-radius: 0; padding: 0 0 10px; margin-bottom: 10px; color: #1a1a1a; width: 100%; }
+  .note-title-inp:focus { outline: none; border-bottom-color: #1b2a4a; }
+  .note-body-area { flex: 1; resize: none; border: none; font-size: 13px; line-height: 1.65; color: #333; font-family: 'SF Mono', Consolas, 'Courier New', monospace; }
+  .note-body-area:focus { outline: none; }
+  .note-meta { font-size: 11px; color: #ccc; margin-bottom: 10px; }
+  .note-empty-state { display: flex; align-items: center; justify-content: center; height: 100%; color: #ccc; font-size: 14px; flex-direction: column; gap: 8px; }
+
+  /* ── PROMPTS ── */
+  .prompts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .prompt-card { background: white; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); cursor: pointer; transition: box-shadow 0.15s; border-top: 3px solid #eee; }
+  .prompt-card:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+  .prompt-card.cat-cs   { border-top-color: #7c3aed; }
+  .prompt-card.cat-oi   { border-top-color: #e84e1b; }
+  .prompt-card.cat-arch { border-top-color: #059669; }
+  .prompt-cat { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+  .prompt-card.cat-cs   .prompt-cat { color: #7c3aed; }
+  .prompt-card.cat-oi   .prompt-cat { color: #e84e1b; }
+  .prompt-card.cat-arch .prompt-cat { color: #059669; }
+  .prompt-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #1b2a4a; }
+  .prompt-text { font-size: 12px; color: #777; line-height: 1.5; }
+  .prompt-copied { color: #10b981; font-size: 11px; margin-top: 6px; display: none; font-weight: 600; }
+
+  /* ── RESOURCES ── */
+  .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .res-card { background: white; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+  .res-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #e84e1b; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
+  .res-link { display: flex; align-items: center; gap: 10px; padding: 8px 0; text-decoration: none; color: #333; border-bottom: 1px solid #f5f5f5; font-size: 13px; transition: color 0.15s; }
+  .res-link:last-child { border: none; padding-bottom: 0; }
+  .res-link:hover { color: #1b2a4a; }
+  .res-ico { width: 26px; height: 26px; background: #f0f2f5; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .res-sub { font-size: 11px; color: #aaa; display: block; }
+
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #1b2a4a; color: white; padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="10" fill="#e84e1b"/>
+    <circle cx="12" cy="12" r="5" fill="white"/>
+    <circle cx="12" cy="12" r="2" fill="#e84e1b"/>
+  </svg>
+  <h1>One Identity Developer Dashboard</h1>
+  <span class="badge">Peter</span>
+  <div class="hdr-right">
+    <span class="hdr-date" id="hdr-date"></span>
+    <button class="sync-btn" onclick="toggleSync()">⇅ Sync</button>
+  </div>
+</div>
+
+<!-- SYNC PANEL -->
+<div class="sync-panel" id="sync-panel">
+  <p>Daten exportieren → in Google Drive speichern → auf anderem Gerät importieren</p>
+  <button class="sync-action" onclick="exportData()">⬇ Export JSON</button>
+  <button class="sync-action" onclick="document.getElementById('import-input').click()">⬆ Import JSON</button>
+  <input type="file" id="import-input" accept=".json" onchange="importData(event)"/>
+  <button class="sync-action" onclick="toggleSync()" style="margin-left:auto;opacity:0.6">✕</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="news">📰 News</div>
+  <div class="tab" data-tab="projects">📋 Projekte</div>
+  <div class="tab" data-tab="notes">📝 Notizen</div>
+  <div class="tab" data-tab="prompts">⚡ Prompts</div>
+  <div class="tab" data-tab="resources">🔗 Links</div>
+</div>
+
+<div class="content">
+
+  <!-- ══ NEWS ══ -->
+  <div class="panel active" id="panel-news">
+    <div class="news-bar">
+      <strong style="font-size:14px">One Identity News</strong>
+      <a href="https://www.oneidentity.com/community/news" target="_blank"
+         class="btn btn-primary btn-sm" style="text-decoration:none">🌐 News-Portal öffnen</a>
+    </div>
+
+    <div class="news-item hot">
+      <div class="news-date">24. Juni 2026 <span class="tag tag-hot">HEUTE</span></div>
+      <div class="news-title">One Identity trennt sich von Quest Software</div>
+      <div class="news-body">One Identity wird vollständig eigenständig – neues Headquarter in Cork, Irland. Eigene Kapitalallokation und operative Unabhängigkeit für IGA, PAM und Log Management. Eigene Roadmap und Release-Zyklen werden möglich.</div>
+      <a href="https://www.oneidentity.com/community/news" target="_blank" class="news-link">→ Details auf oneidentity.com</a>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">20. Januar 2026 <span class="tag tag-rel">RELEASE</span></div>
+      <div class="news-title">Identity Manager 10.0 – Größtes Upgrade seit Jahren</div>
+      <div class="news-body">Risk-based Governance, Identity Threat Detection &amp; Response (ITDR), KI-gestützte Insights, modernisierte UI. Neu: Intelligent Query Chatbot, tiefere Connector-Integrationen. API Breaking Changes beachten.</div>
+      <a href="https://support.oneidentity.com/identity-manager/summary/2026/1" target="_blank" class="news-link">→ What's New (offizielle Doku)</a>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">7. Mai 2026 <span class="tag tag-co">PERSONAL</span></div>
+      <div class="news-title">Randy Menon wird Chief Product &amp; Marketing Officer</div>
+      <div class="news-body">Neuer CPMO soll Produktstrategie und Go-to-Market in IGA, PAM und Log Management beschleunigen.</div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">2. Februar 2026 <span class="tag tag-co">PERSONAL</span></div>
+      <div class="news-title">Gihan Munasinghe wird CTO</div>
+      <div class="news-body">15+ Jahre Engineering-Leadership. Fokus auf Innovation und Kundenbedürfnisse. Neue Technologiestrategie in Arbeit.</div>
+    </div>
+
+    <div class="news-footer">
+      Stand: 24. Juni 2026 &nbsp;·&nbsp;
+      <a href="https://support.oneidentity.com/identity-manager/summary/2026/1" target="_blank" style="color:#1b2a4a">What's New</a> &nbsp;·&nbsp;
+      <a href="https://www.oneidentity.com/community/blogs/b/one-identity" target="_blank" style="color:#1b2a4a">Community Blog</a> &nbsp;·&nbsp;
+      <a href="https://idtechwire.com" target="_blank" style="color:#1b2a4a">ID Tech Wire</a>
+    </div>
+  </div>
+
+  <!-- ══ PROJECTS ══ -->
+  <div class="panel" id="panel-projects">
+    <div class="add-form" id="add-form">
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>Aufgabe</label>
+          <input type="text" id="card-title" placeholder="z.B. OneIM AD Connector debuggen" style="width:100%"/>
+        </div>
+        <div class="form-group">
+          <label>Priorität</label>
+          <select id="card-prio">
+            <option value="mid">Normal</option>
+            <option value="high">Hoch 🔴</option>
+            <option value="low">Niedrig 🟢</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Spalte</label>
+          <select id="card-col">
+            <option value="todo">To Do</option>
+            <option value="doing">In Arbeit</option>
+            <option value="done">Fertig</option>
+          </select>
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <label>&nbsp;</label>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-primary" onclick="addCard()">Hinzufügen</button>
+            <button class="btn" style="background:#eee" onclick="toggleForm()">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary btn-sm" onclick="toggleForm()">+ Neue Aufgabe</button>
+    </div>
+    <div class="kanban">
+      <div class="column" id="col-todo" ondragover="onDragOver(event)" ondrop="onDrop(event,'todo')">
+        <div class="col-header"><span class="col-title">To Do</span><span class="col-count" id="cnt-todo">0</span></div>
+        <div id="cards-todo"></div>
+        <button class="add-btn" onclick="quickAdd('todo')">+ Schnell hinzufügen</button>
+      </div>
+      <div class="column" id="col-doing" ondragover="onDragOver(event)" ondrop="onDrop(event,'doing')">
+        <div class="col-header"><span class="col-title" style="color:#1b6ca8">In Arbeit</span><span class="col-count" id="cnt-doing">0</span></div>
+        <div id="cards-doing"></div>
+        <button class="add-btn" onclick="quickAdd('doing')">+ Schnell hinzufügen</button>
+      </div>
+      <div class="column" id="col-done" ondragover="onDragOver(event)" ondrop="onDrop(event,'done')">
+        <div class="col-header"><span class="col-title" style="color:#10b981">Fertig ✓</span><span class="col-count" id="cnt-done">0</span></div>
+        <div id="cards-done"></div>
+        <button class="add-btn" onclick="quickAdd('done')">+ Schnell hinzufügen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NOTES ══ -->
+  <div class="panel" id="panel-notes">
+    <div class="notes-layout">
+      <div class="notes-sidebar">
+        <div class="sidebar-hdr">
+          <span class="sidebar-title">Notizen</span>
+          <button class="btn btn-primary btn-sm" onclick="newNote()">+</button>
+        </div>
+        <div id="notes-list"></div>
+      </div>
+      <div class="note-editor">
+        <div class="note-empty-state" id="note-empty">
+          <span style="font-size:32px">📝</span>
+          <span>Notiz auswählen oder neu erstellen</span>
+        </div>
+        <div id="note-view" style="display:none;flex-direction:column;height:100%">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="text" id="note-title" class="note-title-inp" placeholder="Titel..." oninput="saveNote()"/>
+            <button class="btn btn-sm" style="background:#fee2e2;color:#e84e1b;border:none;flex-shrink:0" onclick="deleteNote()">🗑</button>
+          </div>
+          <div class="note-meta" id="note-ts"></div>
+          <textarea id="note-body" class="note-body-area"
+            placeholder="Notiz, Code-Snippets, Links... (plain text / Markdown)" oninput="saveNote()"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PROMPTS ══ -->
+  <div class="panel" id="panel-prompts">
+    <p style="font-size:13px;color:#666;margin-bottom:16px">
+      Klick auf eine Karte kopiert den Prompt in die Zwischenablage — direkt in Claude einfügen.
+    </p>
+    <div class="prompts-grid" id="prompts-grid"></div>
+  </div>
+
+  <!-- ══ RESOURCES ══ -->
+  <div class="panel" id="panel-resources">
+    <div class="res-grid">
+
+      <div class="res-card">
+        <h3>📚 One Identity Docs</h3>
+        <a href="https://support.oneidentity.com/identity-manager" target="_blank" class="res-link">
+          <div class="res-ico">📖</div><div>Identity Manager Support<span class="res-sub">Doku, Hotfixes, Release Notes</span></div>
+        </a>
+        <a href="https://support.oneidentity.com/identity-manager/summary/2026/1" target="_blank" class="res-link">
+          <div class="res-ico">🆕</div><div>What's New 10.0<span class="res-sub">Neue Features, Breaking Changes</span></div>
+        </a>
+        <a href="https://support.oneidentity.com/identity-manager/technical-documents" target="_blank" class="res-link">
+          <div class="res-ico">📄</div><div>Technical Documents<span class="res-sub">API Reference, Script Guide</span></div>
+        </a>
+        <a href="https://www.oneidentity.com/community" target="_blank" class="res-link">
+          <div class="res-ico">👥</div><div>Community Forum<span class="res-sub">Fragen, Antworten, Exchange</span></div>
+        </a>
+        <a href="https://www.oneidentity.com/community/blogs/b/one-identity" target="_blank" class="res-link">
+          <div class="res-ico">✍️</div><div>Community Blog<span class="res-sub">Best Practices, Tutorials</span></div>
+        </a>
+      </div>
+
+      <div class="res-card">
+        <h3>🛠️ C# / .NET Development</h3>
+        <a href="https://learn.microsoft.com/en-us/dotnet/csharp/" target="_blank" class="res-link">
+          <div class="res-ico">C#</div><div>C# Dokumentation<span class="res-sub">Microsoft Learn</span></div>
+        </a>
+        <a href="https://learn.microsoft.com/en-us/dotnet/api/" target="_blank" class="res-link">
+          <div class="res-ico">🔍</div><div>.NET API Browser<span class="res-sub">Klassen, Methoden, Namespaces</span></div>
+        </a>
+        <a href="https://www.nuget.org/packages?q=identity" target="_blank" class="res-link">
+          <div class="res-ico">📦</div><div>NuGet – Identity Packages<span class="res-sub">Pakete für .NET</span></div>
+        </a>
+        <a href="https://github.com/OneIdentity" target="_blank" class="res-link">
+          <div class="res-ico">⚡</div><div>One Identity GitHub<span class="res-sub">Open Source Tools &amp; SDKs</span></div>
+        </a>
+      </div>
+
+      <div class="res-card">
+        <h3>🔐 IAM &amp; Security</h3>
+        <a href="https://www.oneidentity.com/learn/" target="_blank" class="res-link">
+          <div class="res-ico">🎓</div><div>One Identity Training<span class="res-sub">Kurse, Zertifizierungen</span></div>
+        </a>
+        <a href="https://portal.azure.com" target="_blank" class="res-link">
+          <div class="res-ico">☁️</div><div>Azure Portal<span class="res-sub">Entra ID / AD Integration</span></div>
+        </a>
+        <a href="https://www.gartner.com/reviews/market/identity-governance-administration" target="_blank" class="res-link">
+          <div class="res-ico">📊</div><div>Gartner IGA Market<span class="res-sub">Reviews &amp; Magic Quadrant</span></div>
+        </a>
+        <a href="https://idtechwire.com" target="_blank" class="res-link">
+          <div class="res-ico">📡</div><div>ID Tech Wire<span class="res-sub">Identity Industry News</span></div>
+        </a>
+      </div>
+
+      <div class="res-card">
+        <h3>⚡ Schnellzugriff</h3>
+        <a href="https://stackoverflow.com/questions/tagged/one-identity" target="_blank" class="res-link">
+          <div class="res-ico">💬</div><div>Stack Overflow – OI Tag<span class="res-sub">One Identity Fragen &amp; Antworten</span></div>
+        </a>
+        <a href="https://stackoverflow.com/questions/tagged/c%23" target="_blank" class="res-link">
+          <div class="res-ico">💬</div><div>Stack Overflow – C#<span class="res-sub">C# Questions &amp; Answers</span></div>
+        </a>
+        <a href="https://learn.microsoft.com/en-us/sql/sql-server/" target="_blank" class="res-link">
+          <div class="res-ico">🗄️</div><div>SQL Server Docs<span class="res-sub">T-SQL, Performance, Index</span></div>
+        </a>
+        <a href="https://www.oneidentity.com/community/news" target="_blank" class="res-link">
+          <div class="res-ico">📰</div><div>OI Press Releases<span class="res-sub">Offizielle Ankündigungen</span></div>
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── UTILS ─────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── DATE ──────────────────────────────────────────────────────────────────
+document.getElementById('hdr-date').textContent =
+  new Date().toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'long', year:'numeric'});
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── SYNC ──────────────────────────────────────────────────────────────────
+function toggleSync() {
+  document.getElementById('sync-panel').classList.toggle('open');
+}
+
+function exportData() {
+  const data = {
+    version: 1,
+    exported: new Date().toISOString(),
+    cards: JSON.parse(localStorage.getItem('oi-cards') || '[]'),
+    notes: JSON.parse(localStorage.getItem('oi-notes') || '[]')
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'oi-dashboard-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  toast('✓ Export erfolgreich – Datei in Google Drive ablegen');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.version !== 1) { toast('⚠ Unbekanntes Format'); return; }
+      if (data.cards) { localStorage.setItem('oi-cards', JSON.stringify(data.cards)); cards = data.cards; renderKanban(); }
+      if (data.notes) { localStorage.setItem('oi-notes', JSON.stringify(data.notes)); notes = data.notes; renderNotesList(); }
+      toast('✓ Import erfolgreich – ' + (data.cards?.length || 0) + ' Karten, ' + (data.notes?.length || 0) + ' Notizen');
+    } catch { toast('⚠ Datei konnte nicht gelesen werden'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ── KANBAN ────────────────────────────────────────────────────────────────
+let cards = JSON.parse(localStorage.getItem('oi-cards') || '[]');
+let dragId = null;
+
+function saveCards() { localStorage.setItem('oi-cards', JSON.stringify(cards)); renderKanban(); }
+
+function renderKanban() {
+  ['todo','doing','done'].forEach(col => {
+    const colCards = cards.filter(c => c.col === col);
+    document.getElementById('cards-' + col).innerHTML = colCards.length === 0
+      ? '<div class="empty-col">Keine Karten</div>'
+      : colCards.map(c => `
+          <div class="card p-${esc(c.p)}" draggable="true"
+               ondragstart="dragStart(event,'${esc(c.id)}')" id="c-${esc(c.id)}">
+            <div class="card-title">${esc(c.t)}</div>
+            <div class="card-meta">${esc(c.d)}</div>
+            <button class="card-del" onclick="delCard('${esc(c.id)}')">×</button>
+          </div>`).join('');
+    document.getElementById('cnt-' + col).textContent = colCards.length;
+  });
+}
+
+function toggleForm() {
+  const f = document.getElementById('add-form');
+  f.style.display = (f.style.display === 'block') ? 'none' : 'block';
+  if (f.style.display === 'block') document.getElementById('card-title').focus();
+}
+
+function addCard() {
+  const t = document.getElementById('card-title').value.trim();
+  if (!t) return;
+  cards.push({
+    id: Date.now().toString(), t,
+    p: document.getElementById('card-prio').value,
+    col: document.getElementById('card-col').value,
+    d: new Date().toLocaleDateString('de-DE')
+  });
+  document.getElementById('card-title').value = '';
+  document.getElementById('add-form').style.display = 'none';
+  saveCards();
+}
+
+function quickAdd(col) {
+  const t = prompt('Aufgabe:');
+  if (t && t.trim()) {
+    cards.push({ id: Date.now().toString(), t: t.trim(), p: 'mid', col, d: new Date().toLocaleDateString('de-DE') });
+    saveCards();
+  }
+}
+
+function delCard(id) { cards = cards.filter(c => c.id !== id); saveCards(); }
+
+function dragStart(e, id) {
+  dragId = id;
+  setTimeout(() => document.getElementById('c-' + id)?.classList.add('dragging'), 0);
+}
+function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDrop(e, col) {
+  e.preventDefault();
+  document.querySelectorAll('.column').forEach(c => c.classList.remove('drag-over'));
+  if (dragId) { const c = cards.find(x => x.id === dragId); if (c) c.col = col; dragId = null; saveCards(); }
+}
+document.addEventListener('dragend', () => {
+  document.querySelectorAll('.card, .column').forEach(el => el.classList.remove('dragging','drag-over'));
+});
+document.getElementById('card-title').addEventListener('keydown', e => { if (e.key === 'Enter') addCard(); });
+
+// ── NOTES ─────────────────────────────────────────────────────────────────
+let notes = JSON.parse(localStorage.getItem('oi-notes') || '[]');
+let activeNote = null;
+
+function renderNotesList() {
+  const list = document.getElementById('notes-list');
+  if (!notes.length) {
+    list.innerHTML = '<div style="color:#ccc;font-size:12px;text-align:center;padding:20px 0">Noch keine Notizen</div>';
+    return;
+  }
+  list.innerHTML = notes.map(n => `
+    <div class="note-item ${n.id === activeNote ? 'active' : ''}" onclick="openNote('${n.id}')">
+      <div class="note-item-title">${esc(n.title || 'Ohne Titel')}</div>
+      <div class="note-item-prev">${esc((n.body || '').slice(0, 55))}</div>
+    </div>`).join('');
+}
+
+function openNote(id) {
+  activeNote = id;
+  const n = notes.find(x => x.id === id);
+  if (!n) return;
+  document.getElementById('note-empty').style.display = 'none';
+  document.getElementById('note-view').style.display = 'flex';
+  document.getElementById('note-title').value = n.title || '';
+  document.getElementById('note-body').value = n.body || '';
+  document.getElementById('note-ts').textContent = n.updated ? 'Geändert: ' + n.updated : '';
+  renderNotesList();
+}
+
+function newNote() {
+  const n = { id: Date.now().toString(), title: '', body: '', updated: '' };
+  notes.unshift(n);
+  localStorage.setItem('oi-notes', JSON.stringify(notes));
+  openNote(n.id);
+  setTimeout(() => document.getElementById('note-title').focus(), 50);
+}
+
+function saveNote() {
+  const n = notes.find(x => x.id === activeNote);
+  if (!n) return;
+  n.title = document.getElementById('note-title').value;
+  n.body  = document.getElementById('note-body').value;
+  n.updated = new Date().toLocaleString('de-DE');
+  document.getElementById('note-ts').textContent = 'Geändert: ' + n.updated;
+  localStorage.setItem('oi-notes', JSON.stringify(notes));
+  renderNotesList();
+}
+
+function deleteNote() {
+  if (!activeNote || !confirm('Notiz löschen?')) return;
+  notes = notes.filter(x => x.id !== activeNote);
+  activeNote = null;
+  localStorage.setItem('oi-notes', JSON.stringify(notes));
+  document.getElementById('note-empty').style.display = 'flex';
+  document.getElementById('note-view').style.display = 'none';
+  renderNotesList();
+}
+
+// ── PROMPTS ───────────────────────────────────────────────────────────────
+const PROMPTS = [
+  {
+    cat: 'cat-oi', catLabel: 'One Identity',
+    title: 'OI Script Review',
+    text: `Reviewe den folgenden One Identity Manager Script (VB.NET/C#).\nPrüfe auf: korrekte Fehlerbehandlung, Performance-Probleme, Best Practices für OI Manager Scripting, potenzielle Null-Reference Fehler und Logging.\nGib konkrete Verbesserungsvorschläge mit Codebeispielen:\n\n[CODE HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-oi', catLabel: 'One Identity',
+    title: 'Connector Konfiguration analysieren',
+    text: `Ich arbeite mit One Identity Manager. Erkläre mir folgende Connector-Konfiguration:\n- Was macht sie genau?\n- Gibt es potenzielle Probleme oder Anti-Patterns?\n- Was würdest du anders konfigurieren?\n\n[KONFIGURATION HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-oi', catLabel: 'One Identity',
+    title: 'Fehlermeldung analysieren',
+    text: `Ich bekomme folgenden Fehler im One Identity Manager.\nErkläre: 1) Ursache, 2) konkrete Lösungsschritte, 3) mögliche verwandte Ursachen die ich ausschließen sollte:\n\n[FEHLERMELDUNG HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-oi', catLabel: 'One Identity',
+    title: 'Schema-Erweiterung planen',
+    text: `Ich möchte das One Identity Manager Schema erweitern.\nAnforderung: [ANFORDERUNG]\n\nGib mir:\n1) Empfohlener Ansatz (Customizer vs. direkte DB-Änderung)\n2) Tabellen/Spalten-Vorschlag mit Datentypen\n3) Notwendige Synchronisationsobjekte\n4) Mögliche Fallstricke bei Updates/Patches`
+  },
+  {
+    cat: 'cat-cs', catLabel: 'C#',
+    title: 'C# Code refactorn',
+    text: `Refactor den folgenden C# Code.\nZiele: bessere Lesbarkeit, moderne C# Patterns, SOLID-Prinzipien, reduzierte Komplexität.\nErkläre die 3 wichtigsten Änderungen und warum:\n\n[CODE HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-cs', catLabel: 'C#',
+    title: 'Unit Tests schreiben',
+    text: `Schreibe Unit Tests für folgende C# Klasse/Methode.\nNutze xUnit. Decke ab: Happy Path, Edge Cases, Fehlerszenarien.\nVerwende Mocking (Moq) wo sinnvoll:\n\n[CODE HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-cs', catLabel: 'C#',
+    title: 'SQL Query optimieren',
+    text: `Optimiere folgende SQL Query für SQL Server.\nErkläre: 1) Was ist das Performance-Problem, 2) welche Indizes helfen, 3) alternative Query-Formulierung.\nSchätze die Performance-Verbesserung:\n\n[QUERY HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-arch', catLabel: 'Architektur',
+    title: 'Technisches Konzept',
+    text: `Erstelle ein technisches Konzept für folgende Anforderung.\nFormat: 1) Problemstellung, 2) Lösungsansätze mit Pro/Contra, 3) Empfehlung mit Begründung, 4) Risiken, 5) offene Fragen:\n\n[ANFORDERUNG HIER EINFÜGEN]`
+  },
+  {
+    cat: 'cat-arch', catLabel: 'Architektur',
+    title: 'Root-Cause-Analyse',
+    text: `Hilf mir bei der Root-Cause-Analyse folgendes Problem.\nGeh systematisch vor: 1) Was ist beobachtbar, 2) mögliche Ursachen (ranked by probability), 3) Diagnoseschritte, 4) Quick Fix vs. nachhaltiger Fix:\n\n[PROBLEM HIER BESCHREIBEN]`
+  },
+];
+
+function renderPrompts() {
+  document.getElementById('prompts-grid').innerHTML = PROMPTS.map((p, i) => `
+    <div class="prompt-card ${p.cat}" onclick="copyPrompt(${i})">
+      <div class="prompt-cat">${p.catLabel}</div>
+      <div class="prompt-title">${p.title}</div>
+      <div class="prompt-text">${esc(p.text.slice(0, 130))}…</div>
+      <div class="prompt-copied" id="copied-${i}">✓ In Zwischenablage kopiert!</div>
+    </div>`).join('');
+}
+
+async function copyPrompt(i) {
+  try { await navigator.clipboard.writeText(PROMPTS[i].text); } catch(e) {
+    const ta = document.createElement('textarea');
+    ta.value = PROMPTS[i].text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+  }
+  const c = document.getElementById('copied-' + i);
+  c.style.display = 'block';
+  setTimeout(() => c.style.display = 'none', 2000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderKanban();
+renderNotesList();
+renderPrompts();
+</script>
+</body>
+</html>
