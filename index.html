@@ -120,12 +120,44 @@
   /* ── RESOURCES ── */
   .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
   .res-card { background: white; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
-  .res-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #e84e1b; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
-  .res-link { display: flex; align-items: center; gap: 10px; padding: 8px 0; text-decoration: none; color: #333; border-bottom: 1px solid #f5f5f5; font-size: 13px; transition: color 0.15s; }
+  .res-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #e84e1b; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+  .res-link { display: flex; align-items: center; gap: 10px; padding: 8px 0; text-decoration: none; color: #333; border-bottom: 1px solid #f5f5f5; font-size: 13px; transition: color 0.15s; position: relative; }
   .res-link:last-child { border: none; padding-bottom: 0; }
   .res-link:hover { color: #1b2a4a; }
   .res-ico { width: 26px; height: 26px; background: #f0f2f5; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
   .res-sub { font-size: 11px; color: #aaa; display: block; }
+  /* edit mode */
+  .res-del-link { display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%); background: none; border: none; color: #ccc; font-size: 16px; cursor: pointer; padding: 2px 4px; line-height: 1; }
+  .res-del-link:hover { color: #e84e1b; }
+  .res-del-cat  { display: none; background: none; border: none; color: #ccc; font-size: 14px; cursor: pointer; padding: 0 2px; }
+  .res-del-cat:hover { color: #e84e1b; }
+  .edit-mode .res-del-link { display: block; }
+  .edit-mode .res-del-cat  { display: inline; }
+  .edit-mode .res-link { padding-right: 22px; }
+  .res-add-link { width: 100%; margin-top: 8px; padding: 6px; background: none; border: 1px dashed #ccc; border-radius: 6px; cursor: pointer; font-size: 12px; color: #aaa; display: none; transition: all 0.15s; }
+  .res-add-link:hover { border-color: #1b2a4a; color: #1b2a4a; }
+  .edit-mode .res-add-link { display: block; }
+  .res-add-cat-btn { display: inline-flex; }
+  /* collapse */
+  .res-card.collapsed .res-links { display: none; }
+  .res-card.collapsed .res-add-link { display: none !important; }
+  .res-card.collapsed .link-form  { display: none !important; }
+  .collapse-btn { background: none; border: none; color: #aaa; cursor: pointer; font-size: 12px; padding: 0 4px; transition: transform 0.2s; }
+  .res-card.collapsed .collapse-btn { transform: rotate(-90deg); }
+  /* inline add-link form */
+  .link-form { display: none; background: #f8f9ff; border-radius: 6px; padding: 10px; margin-top: 8px; gap: 6px; flex-direction: column; }
+  .link-form.open { display: flex; }
+  .link-form input { font-size: 12px; padding: 5px 8px; }
+  .link-form-row { display: flex; gap: 6px; }
+  .link-form-row input { flex: 1; }
+  /* category add form */
+  .cat-form { display: none; background: white; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); border: 2px dashed #d0d3d9; }
+  .cat-form.open { display: block; }
+  .cat-form-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+  .cat-form-row input { flex: 1; font-size: 13px; }
+  .edit-btn { background: #f0f2f5; border: 1px solid #ddd; color: #555; padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .edit-btn:hover { background: #e0e3ea; }
+  .edit-btn.active { background: #1b2a4a; color: white; border-color: #1b2a4a; }
 
   /* ── TOAST ── */
   .toast { position: fixed; bottom: 20px; right: 20px; background: #1b2a4a; color: white; padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100; }
@@ -304,76 +336,20 @@
 
   <!-- ══ RESOURCES ══ -->
   <div class="panel" id="panel-resources">
-    <div class="res-grid">
-
-      <div class="res-card">
-        <h3>📚 One Identity Docs</h3>
-        <a href="https://support.oneidentity.com/identity-manager" target="_blank" class="res-link">
-          <div class="res-ico">📖</div><div>Identity Manager Support<span class="res-sub">Doku, Hotfixes, Release Notes</span></div>
-        </a>
-        <a href="https://support.oneidentity.com/identity-manager/summary/2026/1" target="_blank" class="res-link">
-          <div class="res-ico">🆕</div><div>What's New 10.0<span class="res-sub">Neue Features, Breaking Changes</span></div>
-        </a>
-        <a href="https://support.oneidentity.com/identity-manager/technical-documents" target="_blank" class="res-link">
-          <div class="res-ico">📄</div><div>Technical Documents<span class="res-sub">API Reference, Script Guide</span></div>
-        </a>
-        <a href="https://www.oneidentity.com/community" target="_blank" class="res-link">
-          <div class="res-ico">👥</div><div>Community Forum<span class="res-sub">Fragen, Antworten, Exchange</span></div>
-        </a>
-        <a href="https://www.oneidentity.com/community/blogs/b/one-identity" target="_blank" class="res-link">
-          <div class="res-ico">✍️</div><div>Community Blog<span class="res-sub">Best Practices, Tutorials</span></div>
-        </a>
-      </div>
-
-      <div class="res-card">
-        <h3>🛠️ C# / .NET Development</h3>
-        <a href="https://learn.microsoft.com/en-us/dotnet/csharp/" target="_blank" class="res-link">
-          <div class="res-ico">C#</div><div>C# Dokumentation<span class="res-sub">Microsoft Learn</span></div>
-        </a>
-        <a href="https://learn.microsoft.com/en-us/dotnet/api/" target="_blank" class="res-link">
-          <div class="res-ico">🔍</div><div>.NET API Browser<span class="res-sub">Klassen, Methoden, Namespaces</span></div>
-        </a>
-        <a href="https://www.nuget.org/packages?q=identity" target="_blank" class="res-link">
-          <div class="res-ico">📦</div><div>NuGet – Identity Packages<span class="res-sub">Pakete für .NET</span></div>
-        </a>
-        <a href="https://github.com/OneIdentity" target="_blank" class="res-link">
-          <div class="res-ico">⚡</div><div>One Identity GitHub<span class="res-sub">Open Source Tools &amp; SDKs</span></div>
-        </a>
-      </div>
-
-      <div class="res-card">
-        <h3>🔐 IAM &amp; Security</h3>
-        <a href="https://www.oneidentity.com/learn/" target="_blank" class="res-link">
-          <div class="res-ico">🎓</div><div>One Identity Training<span class="res-sub">Kurse, Zertifizierungen</span></div>
-        </a>
-        <a href="https://portal.azure.com" target="_blank" class="res-link">
-          <div class="res-ico">☁️</div><div>Azure Portal<span class="res-sub">Entra ID / AD Integration</span></div>
-        </a>
-        <a href="https://www.gartner.com/reviews/market/identity-governance-administration" target="_blank" class="res-link">
-          <div class="res-ico">📊</div><div>Gartner IGA Market<span class="res-sub">Reviews &amp; Magic Quadrant</span></div>
-        </a>
-        <a href="https://idtechwire.com" target="_blank" class="res-link">
-          <div class="res-ico">📡</div><div>ID Tech Wire<span class="res-sub">Identity Industry News</span></div>
-        </a>
-      </div>
-
-      <div class="res-card">
-        <h3>⚡ Schnellzugriff</h3>
-        <a href="https://stackoverflow.com/questions/tagged/one-identity" target="_blank" class="res-link">
-          <div class="res-ico">💬</div><div>Stack Overflow – OI Tag<span class="res-sub">One Identity Fragen &amp; Antworten</span></div>
-        </a>
-        <a href="https://stackoverflow.com/questions/tagged/c%23" target="_blank" class="res-link">
-          <div class="res-ico">💬</div><div>Stack Overflow – C#<span class="res-sub">C# Questions &amp; Answers</span></div>
-        </a>
-        <a href="https://learn.microsoft.com/en-us/sql/sql-server/" target="_blank" class="res-link">
-          <div class="res-ico">🗄️</div><div>SQL Server Docs<span class="res-sub">T-SQL, Performance, Index</span></div>
-        </a>
-        <a href="https://www.oneidentity.com/community/news" target="_blank" class="res-link">
-          <div class="res-ico">📰</div><div>OI Press Releases<span class="res-sub">Offizielle Ankündigungen</span></div>
-        </a>
-      </div>
-
+    <div class="toolbar" style="margin-bottom:14px">
+      <button class="edit-btn res-add-cat-btn" onclick="toggleCatForm()">+ Kategorie</button>
+      <button class="edit-btn" id="res-edit-btn" onclick="toggleResEdit()">✏ Bearbeiten</button>
     </div>
+    <div class="cat-form" id="cat-form">
+      <strong style="font-size:12px;color:#555">Neue Kategorie</strong>
+      <div class="cat-form-row">
+        <input type="text" id="cat-icon" placeholder="Icon (Emoji)" style="width:80px;flex:none"/>
+        <input type="text" id="cat-name" placeholder="Kategoriename z.B. Meine Tools"/>
+        <button class="btn btn-primary btn-sm" onclick="addCategory()">Hinzufügen</button>
+        <button class="btn btn-sm" style="background:#eee" onclick="toggleCatForm()">✕</button>
+      </div>
+    </div>
+    <div class="res-grid" id="res-grid"></div>
   </div>
 
 </div>
@@ -417,7 +393,8 @@ function exportData() {
     version: 1,
     exported: new Date().toISOString(),
     cards: JSON.parse(localStorage.getItem('oi-cards') || '[]'),
-    notes: JSON.parse(localStorage.getItem('oi-notes') || '[]')
+    notes: JSON.parse(localStorage.getItem('oi-notes') || '[]'),
+    links: JSON.parse(localStorage.getItem('oi-links') || 'null')
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -437,7 +414,8 @@ function importData(event) {
       if (data.version !== 1) { toast('⚠ Unbekanntes Format'); return; }
       if (data.cards) { localStorage.setItem('oi-cards', JSON.stringify(data.cards)); cards = data.cards; renderKanban(); }
       if (data.notes) { localStorage.setItem('oi-notes', JSON.stringify(data.notes)); notes = data.notes; renderNotesList(); }
-      toast('✓ Import erfolgreich – ' + (data.cards?.length || 0) + ' Karten, ' + (data.notes?.length || 0) + ' Notizen');
+      if (data.links) { localStorage.setItem('oi-links', JSON.stringify(data.links)); linkCats = data.links; renderResources(); }
+      toast('✓ Import erfolgreich – ' + (data.cards?.length || 0) + ' Karten, ' + (data.notes?.length || 0) + ' Notizen, ' + (data.links?.length || 0) + ' Link-Kategorien');
     } catch { toast('⚠ Datei konnte nicht gelesen werden'); }
   };
   reader.readAsText(file);
@@ -639,10 +617,153 @@ async function copyPrompt(i) {
   setTimeout(() => c.style.display = 'none', 2000);
 }
 
+// ── RESOURCES ─────────────────────────────────────────────────────────────
+const DEFAULT_LINKS = [
+  { id: 'c1', title: '📚 One Identity Docs', links: [
+    { id: 'l1', icon: '📖', label: 'Identity Manager Support', sub: 'Doku, Hotfixes, Release Notes', url: 'https://support.oneidentity.com/identity-manager' },
+    { id: 'l2', icon: '🆕', label: 'What\'s New 10.0', sub: 'Neue Features, Breaking Changes', url: 'https://support.oneidentity.com/identity-manager/summary/2026/1' },
+    { id: 'l3', icon: '📄', label: 'Technical Documents', sub: 'API Reference, Script Guide', url: 'https://support.oneidentity.com/identity-manager/technical-documents' },
+    { id: 'l4', icon: '👥', label: 'Community Forum', sub: 'Fragen, Antworten, Exchange', url: 'https://www.oneidentity.com/community' },
+    { id: 'l5', icon: '✍️', label: 'Community Blog', sub: 'Best Practices, Tutorials', url: 'https://www.oneidentity.com/community/blogs/b/one-identity' },
+  ]},
+  { id: 'c2', title: '🛠️ C# / .NET Development', links: [
+    { id: 'l6', icon: 'C#', label: 'C# Dokumentation', sub: 'Microsoft Learn', url: 'https://learn.microsoft.com/en-us/dotnet/csharp/' },
+    { id: 'l7', icon: '🔍', label: '.NET API Browser', sub: 'Klassen, Methoden, Namespaces', url: 'https://learn.microsoft.com/en-us/dotnet/api/' },
+    { id: 'l8', icon: '📦', label: 'NuGet – Identity Packages', sub: 'Pakete für .NET', url: 'https://www.nuget.org/packages?q=identity' },
+    { id: 'l9', icon: '⚡', label: 'One Identity GitHub', sub: 'Open Source Tools & SDKs', url: 'https://github.com/OneIdentity' },
+  ]},
+  { id: 'c3', title: '🔐 IAM & Security', links: [
+    { id: 'l10', icon: '🎓', label: 'One Identity Training', sub: 'Kurse, Zertifizierungen', url: 'https://www.oneidentity.com/learn/' },
+    { id: 'l11', icon: '☁️', label: 'Azure Portal', sub: 'Entra ID / AD Integration', url: 'https://portal.azure.com' },
+    { id: 'l12', icon: '📊', label: 'Gartner IGA Market', sub: 'Reviews & Magic Quadrant', url: 'https://www.gartner.com/reviews/market/identity-governance-administration' },
+    { id: 'l13', icon: '📡', label: 'ID Tech Wire', sub: 'Identity Industry News', url: 'https://idtechwire.com' },
+  ]},
+  { id: 'c4', title: '⚡ Schnellzugriff', links: [
+    { id: 'l14', icon: '💬', label: 'Stack Overflow – OI Tag', sub: 'One Identity Fragen & Antworten', url: 'https://stackoverflow.com/questions/tagged/one-identity' },
+    { id: 'l15', icon: '💬', label: 'Stack Overflow – C#', sub: 'C# Questions & Answers', url: 'https://stackoverflow.com/questions/tagged/c%23' },
+    { id: 'l16', icon: '🗄️', label: 'SQL Server Docs', sub: 'T-SQL, Performance, Index', url: 'https://learn.microsoft.com/en-us/sql/sql-server/' },
+    { id: 'l17', icon: '📰', label: 'OI Press Releases', sub: 'Offizielle Ankündigungen', url: 'https://www.oneidentity.com/community/news' },
+  ]},
+];
+
+let linkCats   = JSON.parse(localStorage.getItem('oi-links')    || 'null') || DEFAULT_LINKS;
+let collapsed  = JSON.parse(localStorage.getItem('oi-collapsed') || '{}');
+let resEditMode = false;
+
+function saveLinks()     { localStorage.setItem('oi-links',    JSON.stringify(linkCats)); }
+function saveCollapsed() { localStorage.setItem('oi-collapsed', JSON.stringify(collapsed)); }
+
+function renderResources() {
+  const grid = document.getElementById('res-grid');
+  grid.className = 'res-grid' + (resEditMode ? ' edit-mode' : '');
+  grid.innerHTML = linkCats.map(cat => `
+    <div class="res-card${collapsed[cat.id] ? ' collapsed' : ''}" id="rc-${cat.id}">
+      <h3>
+        <span style="display:flex;align-items:center;gap:6px;min-width:0">
+          <button class="collapse-btn" onclick="toggleCollapse('${cat.id}')" title="Ein-/Ausblenden">▼</button>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cat.title)}</span>
+        </span>
+        <button class="res-del-cat" onclick="deleteCategory('${cat.id}')" title="Kategorie löschen">×</button>
+      </h3>
+      <div class="res-links">
+        ${cat.links.map(l => `
+          <a href="${esc(l.url)}" target="_blank" class="res-link">
+            <div class="res-ico">${esc(l.icon)}</div>
+            <div>${esc(l.label)}<span class="res-sub">${esc(l.sub || '')}</span></div>
+            <button class="res-del-link" onclick="deleteLink(event,'${cat.id}','${l.id}')" title="Link löschen">×</button>
+          </a>`).join('')}
+        <div class="link-form" id="lf-${cat.id}">
+          <div class="link-form-row">
+            <input type="text" id="li-icon-${cat.id}" placeholder="Icon" style="width:60px;flex:none"/>
+            <input type="text" id="li-label-${cat.id}" placeholder="Bezeichnung *"/>
+          </div>
+          <input type="text" id="li-sub-${cat.id}" placeholder="Beschreibung (optional)" style="width:100%"/>
+          <input type="text" id="li-url-${cat.id}" placeholder="URL * (https://...)" style="width:100%"/>
+          <div class="link-form-row">
+            <button class="btn btn-primary btn-sm" onclick="addLink('${cat.id}')">Hinzufügen</button>
+            <button class="btn btn-sm" style="background:#eee" onclick="closeLinkForm('${cat.id}')">✕</button>
+          </div>
+        </div>
+        <button class="res-add-link" onclick="openLinkForm('${cat.id}')">+ Link hinzufügen</button>
+      </div>
+    </div>`).join('');
+}
+
+function toggleCollapse(catId) {
+  collapsed[catId] = !collapsed[catId];
+  saveCollapsed();
+  const card = document.getElementById('rc-' + catId);
+  if (card) card.classList.toggle('collapsed', collapsed[catId]);
+}
+
+function toggleResEdit() {
+  resEditMode = !resEditMode;
+  document.getElementById('res-edit-btn').textContent = resEditMode ? '✓ Fertig' : '✏ Bearbeiten';
+  document.getElementById('res-edit-btn').classList.toggle('active', resEditMode);
+  renderResources();
+  if (!resEditMode) document.getElementById('cat-form').classList.remove('open');
+}
+
+function toggleCatForm() {
+  const f = document.getElementById('cat-form');
+  f.classList.toggle('open');
+  if (f.classList.contains('open')) document.getElementById('cat-name').focus();
+}
+
+function addCategory() {
+  const icon = document.getElementById('cat-icon').value.trim() || '🔗';
+  const name = document.getElementById('cat-name').value.trim();
+  if (!name) return;
+  linkCats.push({ id: Date.now().toString(), title: icon + ' ' + name, links: [] });
+  saveLinks(); renderResources();
+  document.getElementById('cat-icon').value = '';
+  document.getElementById('cat-name').value = '';
+  document.getElementById('cat-form').classList.remove('open');
+  toast('✓ Kategorie "' + name + '" hinzugefügt');
+}
+
+function deleteCategory(catId) {
+  if (!confirm('Kategorie und alle Links darin löschen?')) return;
+  linkCats = linkCats.filter(c => c.id !== catId);
+  saveLinks(); renderResources();
+}
+
+function openLinkForm(catId) {
+  document.querySelectorAll('.link-form').forEach(f => f.classList.remove('open'));
+  document.getElementById('lf-' + catId).classList.add('open');
+  document.getElementById('li-label-' + catId).focus();
+}
+
+function closeLinkForm(catId) {
+  document.getElementById('lf-' + catId).classList.remove('open');
+}
+
+function addLink(catId) {
+  const icon  = document.getElementById('li-icon-' + catId).value.trim() || '🔗';
+  const label = document.getElementById('li-label-' + catId).value.trim();
+  const sub   = document.getElementById('li-sub-' + catId).value.trim();
+  const url   = document.getElementById('li-url-' + catId).value.trim();
+  if (!label || !url) { toast('⚠ Bezeichnung und URL sind Pflichtfelder'); return; }
+  const cat = linkCats.find(c => c.id === catId);
+  if (!cat) return;
+  cat.links.push({ id: Date.now().toString(), icon, label, sub, url });
+  saveLinks(); renderResources();
+  toast('✓ Link "' + label + '" hinzugefügt');
+}
+
+function deleteLink(e, catId, linkId) {
+  e.preventDefault(); e.stopPropagation();
+  const cat = linkCats.find(c => c.id === catId);
+  if (!cat) return;
+  cat.links = cat.links.filter(l => l.id !== linkId);
+  saveLinks(); renderResources();
+}
+
 // ── INIT ──────────────────────────────────────────────────────────────────
 renderKanban();
 renderNotesList();
 renderPrompts();
+renderResources();
 </script>
 </body>
 </html>
