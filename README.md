@@ -1,5 +1,7 @@
 # One Identity Developer Dashboard
 
+🌐 **Live:** [https://gitpm.github.io/oi-dashboard/](https://gitpm.github.io/oi-dashboard/)
+
 Persönliches Developer-Dashboard für C# / One Identity Entwickler.  
 Gehostet via GitHub Pages – läuft komplett im Browser, keine Backend-Abhängigkeiten.
 
@@ -22,7 +24,7 @@ copy E:\claude\cowork\index.html .
 copy E:\claude\cowork\README.md .
 git add index.html README.md
 git commit -m "Initial dashboard"
-git remote add origin https://github.com/DEIN-USERNAME/oi-dashboard.git
+git remote add origin https://github.com/gitpm/oi-dashboard.git
 git push -u origin main
 ```
 
@@ -31,7 +33,7 @@ git push -u origin main
 2. Source: **Deploy from a branch**
 3. Branch: `main`, Folder: `/ (root)`
 4. Speichern → nach ~1 Minute erreichbar unter:  
-   `https://DEIN-USERNAME.github.io/oi-dashboard/`
+   **[https://gitpm.github.io/oi-dashboard/](https://gitpm.github.io/oi-dashboard/)**
 
 ### 3. Repo privat machen (empfohlen)
 Settings → **Change visibility** → Private  
