@@ -122,15 +122,17 @@
   .res-left { flex: 1; overflow-y: auto; min-width: 0; transition: flex 0.25s ease; }
   .res-preview { flex: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); transition: flex 0.25s ease; }
   .res-preview.open { flex: 1; }
-  .preview-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
-  .preview-title { font-size: 12px; font-weight: 600; color: #333; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .preview-open-tab { font-size: 11px; color: #1b2a4a; text-decoration: none; padding: 3px 8px; border: 1px solid #ddd; border-radius: 4px; white-space: nowrap; }
-  .preview-open-tab:hover { background: #f0f0f0; }
+  .preview-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+  .preview-bar-title { font-size: 12px; font-weight: 600; color: #555; flex: 1; }
   .preview-close { background: none; border: none; font-size: 18px; cursor: pointer; color: #aaa; line-height: 1; padding: 0 2px; }
   .preview-close:hover { color: #e84e1b; }
-  .preview-iframe { flex: 1; border: none; width: 100%; }
-  .preview-blocked { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; color: #aaa; gap: 10px; text-align: center; padding: 20px; }
-  .preview-blocked.show { display: flex; }
+  .preview-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; gap: 16px; text-align: center; }
+  .preview-icon { width: 56px; height: 56px; background: #f0f2f5; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .preview-label { font-size: 18px; font-weight: 700; color: #1a1a1a; }
+  .preview-sub { font-size: 13px; color: #888; margin-top: -8px; }
+  .preview-url { font-size: 11px; color: #bbb; word-break: break-all; max-width: 300px; }
+  .preview-open-btn { display: inline-flex; align-items: center; gap: 6px; background: #1b2a4a; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; margin-top: 8px; transition: background 0.15s; }
+  .preview-open-btn:hover { background: #253d6e; }
   .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; padding-bottom: 14px; }
   .res-card { background: white; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
   .res-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #e84e1b; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
@@ -369,17 +371,16 @@
       </div>
       <div class="res-preview" id="res-preview">
         <div class="preview-bar">
-          <span class="preview-title" id="preview-title"></span>
-          <a class="preview-open-tab" id="preview-ext" href="#" target="_blank">↗ Neuer Tab</a>
+          <span class="preview-bar-title">Link-Details</span>
           <button class="preview-close" onclick="closePreview()">×</button>
         </div>
-        <div class="preview-blocked" id="preview-blocked">
-          <span style="font-size:32px">🚫</span>
-          <strong style="color:#555;font-size:13px">Seite blockiert Einbettung</strong>
-          <span style="font-size:12px">Diese Seite erlaubt keine Vorschau (X-Frame-Options).</span>
-          <a id="preview-blocked-link" href="#" target="_blank" class="btn btn-primary btn-sm">In neuem Tab öffnen</a>
+        <div class="preview-body">
+          <div class="preview-icon" id="preview-icon"></div>
+          <div class="preview-label" id="preview-label"></div>
+          <div class="preview-sub" id="preview-sub"></div>
+          <div class="preview-url" id="preview-url"></div>
+          <a class="preview-open-btn" id="preview-open-btn" href="#" target="_blank">↗ &nbsp;Im Browser öffnen</a>
         </div>
-        <iframe class="preview-iframe" id="preview-iframe" src="about:blank"></iframe>
       </div>
     </div>
   </div>
@@ -795,58 +796,29 @@ function deleteLink(e, catId, linkId) {
 let activeLink = null;
 
 function openPreview(url, label, linkId) {
-  if (resEditMode) return; // im Edit-Modus kein Preview
-  // active state
+  if (resEditMode) return;
+  if (activeLink === linkId) { closePreview(); return; } // toggle
   if (activeLink) document.getElementById('rl-' + activeLink)?.classList.remove('active');
   activeLink = linkId;
   document.getElementById('rl-' + linkId)?.classList.add('active');
 
-  const preview   = document.getElementById('res-preview');
-  const iframe    = document.getElementById('preview-iframe');
-  const blocked   = document.getElementById('preview-blocked');
-  const title     = document.getElementById('preview-title');
-  const extLink   = document.getElementById('preview-ext');
-  const blkLink   = document.getElementById('preview-blocked-link');
+  // find link data for icon + sub
+  let icon = '🔗', sub = '';
+  for (const cat of linkCats) {
+    const l = cat.links.find(x => x.id === linkId);
+    if (l) { icon = l.icon; sub = l.sub || ''; break; }
+  }
 
-  title.textContent = label;
-  extLink.href = url;
-  blkLink.href = url;
-  preview.classList.add('open');
-  blocked.classList.remove('show');
-  iframe.style.display = 'block';
-
-  // Lade iframe — nach 3s prüfen ob Inhalt leer (X-Frame-Options blockiert)
-  iframe.src = url;
-  clearTimeout(iframe._timer);
-  iframe._timer = setTimeout(() => {
-    try {
-      // Wenn blockiert ist contentDocument leer oder wirft Security-Error
-      const doc = iframe.contentDocument;
-      if (!doc || doc.body === null || doc.body.innerHTML.trim() === '') throw new Error();
-    } catch {
-      iframe.style.display = 'none';
-      blocked.classList.add('show');
-    }
-  }, 3000);
-
-  iframe.onload = () => {
-    clearTimeout(iframe._timer);
-    try {
-      const doc = iframe.contentDocument;
-      if (!doc || doc.body === null) throw new Error();
-      blocked.classList.remove('show');
-      iframe.style.display = 'block';
-    } catch {
-      // Cross-origin → kann nicht prüfen, iframe ist aber geladen → ok
-    }
-  };
+  document.getElementById('preview-icon').textContent = icon;
+  document.getElementById('preview-label').textContent = label;
+  document.getElementById('preview-sub').textContent = sub;
+  document.getElementById('preview-url').textContent = url;
+  document.getElementById('preview-open-btn').href = url;
+  document.getElementById('res-preview').classList.add('open');
 }
 
 function closePreview() {
   document.getElementById('res-preview').classList.remove('open');
-  const iframe = document.getElementById('preview-iframe');
-  clearTimeout(iframe._timer);
-  iframe.src = 'about:blank';
   if (activeLink) document.getElementById('rl-' + activeLink)?.classList.remove('active');
   activeLink = null;
 }
