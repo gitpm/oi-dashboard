@@ -379,7 +379,7 @@
           <div class="preview-label" id="preview-label"></div>
           <div class="preview-sub" id="preview-sub"></div>
           <div class="preview-url" id="preview-url"></div>
-          <a class="preview-open-btn" id="preview-open-btn" href="#" target="_blank">↗ &nbsp;Im Browser öffnen</a>
+          <a class="preview-open-btn" id="preview-open-btn" href="#" onclick="openInWindow(event)">↗ &nbsp;Im Browser öffnen</a>
         </div>
       </div>
     </div>
@@ -815,6 +815,13 @@ function openPreview(url, label, linkId) {
   document.getElementById('preview-url').textContent = url;
   document.getElementById('preview-open-btn').href = url;
   document.getElementById('res-preview').classList.add('open');
+}
+
+function openInWindow(e) {
+  e.preventDefault();
+  const url = document.getElementById('preview-open-btn').href;
+  // 'oi-link-window' als Fenstername → jeder Klick öffnet dasselbe Fenster (kein Tab-Chaos)
+  window.open(url, 'oi-link-window', 'width=1200,height=900');
 }
 
 function closePreview() {
